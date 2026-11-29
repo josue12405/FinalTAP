@@ -1,5 +1,11 @@
 package com.example.proyectofinaltap.model;
 
+/**
+ * Modelo que representa una habitación del hotel con su tarifa y estado operativo.
+ *
+ * @author Josué Abraham Barrera Jiménez
+ * @version 1.0
+ */
 public class Habitacion {
     private int idHabitacion;
     private String numero;
@@ -7,8 +13,18 @@ public class Habitacion {
     private double precioNoche;
     private String estado;
 
+    /** Constructor vacío por defecto. */
     public Habitacion() {}
 
+    /**
+     * Constructor completo con identificador de base de datos.
+     *
+     * @param idHabitacion Identificador único de la habitación.
+     * @param numero       Número o código visible de la habitación.
+     * @param tipo         Categoría (Sencilla, Doble, Suite).
+     * @param precioNoche  Costo por noche en moneda local.
+     * @param estado       Estado actual (Disponible, Ocupada, En Limpieza).
+     */
     public Habitacion(int idHabitacion, String numero, String tipo, double precioNoche, String estado) {
         this.idHabitacion = idHabitacion;
         this.numero = numero;
@@ -17,6 +33,14 @@ public class Habitacion {
         this.estado = estado;
     }
 
+    /**
+     * Constructor para registrar una habitación nueva antes de obtener su ID.
+     *
+     * @param numero      Número de la habitación.
+     * @param tipo        Categoría de la habitación.
+     * @param precioNoche Tarifa por noche.
+     * @param estado      Estado inicial.
+     */
     public Habitacion(String numero, String tipo, double precioNoche, String estado) {
         this.numero = numero;
         this.tipo = tipo;

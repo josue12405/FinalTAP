@@ -1,17 +1,36 @@
 package com.example.proyectofinaltap.controller;
 
+import com.example.proyectofinaltap.dao.HabitacionDAO;
+import com.example.proyectofinaltap.dao.ReservacionDAO;
+import com.example.proyectofinaltap.model.Habitacion;
 import com.example.proyectofinaltap.model.Usuario;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.chart.*;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
 import java.io.IOException;
+import java.util.List;
 
+/**
+ * Controlador principal del panel de navegación (Dashboard).
+ * Gestiona el cambio dinámico de vistas, la propagación del usuario autenticado
+ * y la visualización de gráficas estadísticas con JavaFX Charts.
+ *
+ * @author Josué Abraham Barrera Jiménez
+ * @version 1.0
+ */
 public class DashboardController {
 
     @FXML private Label lblTituloSeccion;
@@ -22,26 +41,39 @@ public class DashboardController {
     @FXML private Button btnHabitaciones;
     @FXML private Button btnHuespedes;
     @FXML private Button btnReservaciones;
+    @FXML private Button btnEstadisticas;
 
     private Usuario usuarioActual;
+    private final HabitacionDAO habitacionDAO = new HabitacionDAO();
+    private final ReservacionDAO reservacionDAO = new ReservacionDAO();
 
     private static final String ESTILO_ACTIVO = "-fx-background-color: #1e3a8a; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-cursor: hand; -fx-padding: 0 15 0 15;";
     private static final String ESTILO_INACTIVO = "-fx-background-color: transparent; -fx-text-fill: #cbd5e1; -fx-font-weight: bold; -fx-background-radius: 8; -fx-cursor: hand; -fx-padding: 0 15 0 15;";
 
+    /**
+     * Inicializa el Dashboard cargando por defecto la vista de habitaciones.
+     */
     @FXML
     public void initialize() {
         mostrarHabitaciones();
     }
 
+    /**
+     * Establece el usuario autenticado en el encabezado y actualiza los permisos de la vista activa.
+     *
+     * @param usuario Objeto Usuario recuperado tras la validación SHA-256.
+     */
     public void setUsuario(Usuario usuario) {
         this.usuarioActual = usuario;
         if (usuario != null) {
             lblUsuarioActivo.setText(usuario.getNombreCompleto() + " • " + usuario.getRol());
-            // Refresca la vista actual para aplicar permisos RBAC del rol
             mostrarHabitaciones();
         }
     }
 
+    /**
+     * Carga el módulo de gestión de habitaciones en el contenedor central.
+     */
     @FXML
     private void mostrarHabitaciones() {
         activarBoton(btnHabitaciones);
@@ -57,6 +89,9 @@ public class DashboardController {
         }
     }
 
+    /**
+     * Carga el módulo del directorio de huéspedes en el contenedor central.
+     */
     @FXML
     private void mostrarHuespedes() {
         activarBoton(btnHuespedes);
@@ -70,6 +105,9 @@ public class DashboardController {
         }
     }
 
+    /**
+     * Carga el módulo de control de reservaciones y estancias en el contenedor central.
+     */
     @FXML
     private void mostrarReservaciones() {
         activarBoton(btnReservaciones);
@@ -85,6 +123,70 @@ public class DashboardController {
         }
     }
 
+    /**
+     * Genera dinámicamente un panel con gráficas nativas de JavaFX (PieChart y BarChart)
+     * mostrando el estado de ocupación del hotel y los ingresos confirmados.
+     */
+    @FXML
+    private void mostrarEstadisticas() {
+        if (btnEstadisticas != null) {
+            activarBoton(btnEstadisticas);
+        }
+        lblTituloSeccion.setText("Reportes y Gráficas del Hotel");
+
+        List<Habitacion> habitaciones = habitacionDAO.listarTodas();
+        long disponibles = habitaciones.stream().filter(h -> "Disponible".equalsIgnoreCase(h.getEstado())).count();
+        long ocupadas = habitaciones.stream().filter(h -> "Ocupada".equalsIgnoreCase(h.getEstado())).count();
+        long limpieza = habitaciones.stream().filter(h -> "En Limpieza".equalsIgnoreCase(h.getEstado())).count();
+
+        // 1. Gráfica de Pastel (JavaFX PieChart)
+        ObservableList<PieChart.Data> datosPastel = FXCollections.observableArrayList(
+                new PieChart.Data("Disponibles (" + disponibles + ")", disponibles),
+                new PieChart.Data("Ocupadas (" + ocupadas + ")", ocupadas),
+                new PieChart.Data("En Limpieza (" + limpieza + ")", limpieza)
+        );
+        PieChart graficaEstado = new PieChart(datosPastel);
+        graficaEstado.setTitle("Estado Actual de Habitaciones");
+        graficaEstado.setLegendVisible(true);
+
+        // 2. Gráfica de Barras (JavaFX BarChart) por categoría
+        CategoryAxis ejeX = new CategoryAxis();
+        ejeX.setLabel("Tipo de Habitación");
+        NumberAxis ejeY = new NumberAxis();
+        ejeY.setLabel("Cantidad");
+
+        BarChart<String, Number> graficaTipos = new BarChart<>(ejeX, ejeY);
+        graficaTipos.setTitle("Inventario por Tipo de Habitación");
+        graficaTipos.setLegendVisible(false);
+
+        long sencillas = habitaciones.stream().filter(h -> "Sencilla".equalsIgnoreCase(h.getTipo())).count();
+        long dobles = habitaciones.stream().filter(h -> "Doble".equalsIgnoreCase(h.getTipo())).count();
+        long suites = habitaciones.stream().filter(h -> "Suite".equalsIgnoreCase(h.getTipo())).count();
+
+        XYChart.Series<String, Number> serie = new XYChart.Series<>();
+        serie.getData().add(new XYChart.Data<>("Sencilla", sencillas));
+        serie.getData().add(new XYChart.Data<>("Doble", dobles));
+        serie.getData().add(new XYChart.Data<>("Suite", suites));
+        graficaTipos.getData().add(serie);
+
+        // Tarjeta superior de ingresos totales
+        double ingresosTotales = reservacionDAO.calcularIngresosTotales();
+        Label lblResumen = new Label("Ingresos Totales Confirmados (Check-In / Finalizadas): $" + String.format("%.2f", ingresosTotales));
+        lblResumen.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #0f766e; -fx-background-color: #ecfdf5; -fx-padding: 12 20 12 20; -fx-background-radius: 8;");
+
+        HBox filaGraficas = new HBox(20, graficaEstado, graficaTipos);
+        filaGraficas.setAlignment(Pos.CENTER);
+
+        VBox layoutReportes = new VBox(18, lblResumen, filaGraficas);
+        layoutReportes.setPadding(new Insets(20));
+        layoutReportes.setAlignment(Pos.TOP_CENTER);
+
+        contenedorCentral.getChildren().setAll(layoutReportes);
+    }
+
+    /**
+     * Cierra la sesión actual y regresa a la pantalla de inicio de sesión.
+     */
     @FXML
     private void cerrarSesion() {
         try {
@@ -103,6 +205,9 @@ public class DashboardController {
         btnHabitaciones.setStyle(ESTILO_INACTIVO);
         btnHuespedes.setStyle(ESTILO_INACTIVO);
         btnReservaciones.setStyle(ESTILO_INACTIVO);
+        if (btnEstadisticas != null) {
+            btnEstadisticas.setStyle(ESTILO_INACTIVO);
+        }
         activo.setStyle(ESTILO_ACTIVO);
     }
 }

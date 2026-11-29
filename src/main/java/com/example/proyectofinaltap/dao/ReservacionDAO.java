@@ -7,8 +7,22 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Objeto de Acceso a Datos (DAO) encargado de gestionar las reservaciones,
+ * validar disponibilidad por fechas, calcular ingresos y ejecutar transacciones
+ * atómicas al sincronizar estados con la tabla {@code habitaciones}.
+ *
+ * @author Josué Abraham Barrera Jiménez
+ * @version 1.0
+ */
 public class ReservacionDAO {
 
+    /**
+     * Consulta todas las reservaciones combinando mediante INNER JOIN los nombres
+     * del huésped, número de habitación y empleado que atendió.
+     *
+     * @return Lista de {@link Reservacion} ordenadas de la más reciente a la más antigua.
+     */
     public List<Reservacion> listar() {
         List<Reservacion> lista = new ArrayList<>();
         String sql = "SELECT r.*, h.nombre AS nombre_huesped, hab.numero AS numero_habitacion, u.nombre_completo AS nombre_usuario " +
@@ -46,6 +60,15 @@ public class ReservacionDAO {
         return lista;
     }
 
+    /**
+     * Verifica que no existan reservaciones activas ('Reservada' o 'Check-In')
+     * que se traslapen con el rango de fechas solicitado para una habitación.
+     *
+     * @param idHabitacion ID de la habitación a consultar.
+     * @param entrada      Fecha de entrada deseada.
+     * @param salida       Fecha de salida deseada.
+     * @return {@code true} si la habitación está libre en ese periodo.
+     */
     public boolean estaDisponible(int idHabitacion, LocalDate entrada, LocalDate salida) {
         String sql = "SELECT COUNT(*) FROM reservaciones " +
                 "WHERE id_habitacion = ? " +
@@ -71,6 +94,12 @@ public class ReservacionDAO {
         return false;
     }
 
+    /**
+     * Inserta una nueva reservación en la base de datos.
+     *
+     * @param r Objeto {@link Reservacion} a registrar.
+     * @return {@code true} si se guardó correctamente.
+     */
     public boolean registrar(Reservacion r) {
         String sql = "INSERT INTO reservaciones (id_huesped, id_habitacion, id_usuario, fecha_entrada, fecha_salida, estado, total) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?)";
@@ -94,6 +123,15 @@ public class ReservacionDAO {
         }
     }
 
+    /**
+     * Ejecuta una transacción SQL ({@code commit} / {@code rollback}) para actualizar
+     * simultáneamente el estado de la reservación y el estado físico de la habitación.
+     *
+     * @param idReservacion      ID de la reservación.
+     * @param idHabitacion       ID de la habitación vinculada.
+     * @param nuevoEstadoReserva Nuevo estado ('Check-In', 'Finalizada' o 'Cancelada').
+     * @return {@code true} si ambas actualizaciones se confirmaron con éxito.
+     */
     public boolean cambiarEstado(int idReservacion, int idHabitacion, String nuevoEstadoReserva) {
         String sqlReserva = "UPDATE reservaciones SET estado = ? WHERE id_reservacion = ?";
         String sqlHabitacion = "UPDATE habitaciones SET estado = ? WHERE id_habitacion = ?";
@@ -136,6 +174,11 @@ public class ReservacionDAO {
         }
     }
 
+    /**
+     * Calcula la suma monetaria de todas las reservaciones confirmadas ('Check-In' o 'Finalizada').
+     *
+     * @return Total de ingresos acumulados.
+     */
     public double calcularIngresosTotales() {
         String sql = "SELECT COALESCE(SUM(total), 0) FROM reservaciones WHERE estado IN ('Check-In', 'Finalizada')";
         Connection conn = ConexionMySQL.getInstancia();

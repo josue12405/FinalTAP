@@ -5,8 +5,19 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Objeto de Acceso a Datos (DAO) para realizar operaciones CRUD sobre la tabla {@code habitaciones}.
+ *
+ * @author Josué Abraham Barrera Jiménez
+ * @version 1.0
+ */
 public class HabitacionDAO {
 
+    /**
+     * Recupera todas las habitaciones ordenadas ascendentemente por número.
+     *
+     * @return Lista de objetos {@link Habitacion}.
+     */
     public List<Habitacion> listarTodas() {
         List<Habitacion> lista = new ArrayList<>();
         String sql = "SELECT id_habitacion, numero, tipo, precio_noche, estado FROM habitaciones ORDER BY numero ASC";
@@ -31,6 +42,12 @@ public class HabitacionDAO {
         return lista;
     }
 
+    /**
+     * Inserta una nueva habitación en la base de datos.
+     *
+     * @param h Objeto {@link Habitacion} con los datos a guardar.
+     * @return {@code true} si se insertó correctamente; {@code false} en caso contrario.
+     */
     public boolean insertar(Habitacion h) {
         String sql = "INSERT INTO habitaciones (numero, tipo, precio_noche, estado) VALUES (?, ?, ?, ?)";
         Connection con = ConexionMySQL.getInstancia();
@@ -49,6 +66,12 @@ public class HabitacionDAO {
         }
     }
 
+    /**
+     * Actualiza los datos y el estado de una habitación existente.
+     *
+     * @param h Objeto {@link Habitacion} modificado.
+     * @return {@code true} si la actualización tuvo éxito.
+     */
     public boolean actualizar(Habitacion h) {
         String sql = "UPDATE habitaciones SET numero = ?, tipo = ?, precio_noche = ?, estado = ? WHERE id_habitacion = ?";
         Connection con = ConexionMySQL.getInstancia();
@@ -68,6 +91,12 @@ public class HabitacionDAO {
         }
     }
 
+    /**
+     * Elimina una habitación por su ID si no posee restricciones de llave foránea.
+     *
+     * @param idHabitacion Identificador de la habitación a eliminar.
+     * @return {@code true} si fue eliminada.
+     */
     public boolean eliminar(int idHabitacion) {
         String sql = "DELETE FROM habitaciones WHERE id_habitacion = ?";
         Connection con = ConexionMySQL.getInstancia();

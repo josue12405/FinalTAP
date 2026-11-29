@@ -7,6 +7,12 @@ import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 
+/**
+ * Controlador encargado de la administración CRUD del directorio de huéspedes.
+ *
+ * @author Josué Abraham Barrera Jiménez
+ * @version 1.0
+ */
 public class HuespedesController {
 
     @FXML private TextField txtNombre;
@@ -22,6 +28,16 @@ public class HuespedesController {
     private final HuespedDAO huespedDAO = new HuespedDAO();
     private Huesped huespedSeleccionado = null;
 
+    /**
+     * Constructor por defecto del controlador de huéspedes.
+     */
+    public HuespedesController() {
+    }
+
+    /**
+     * Configura las columnas de la tabla, el listener de selección de fila
+     * y carga el listado inicial de huéspedes desde la base de datos.
+     */
     @FXML
     public void initialize() {
         colId.setCellValueFactory(new PropertyValueFactory<>("idHuesped"));
@@ -41,6 +57,9 @@ public class HuespedesController {
         cargarTabla();
     }
 
+    /**
+     * Valida los datos obligatorios y registra un nuevo huésped en MySQL.
+     */
     @FXML
     private void guardarHuesped() {
         String nombre = txtNombre.getText().trim();
@@ -62,6 +81,9 @@ public class HuespedesController {
         }
     }
 
+    /**
+     * Actualiza los datos del huésped seleccionado en la tabla.
+     */
     @FXML
     private void actualizarHuesped() {
         if (huespedSeleccionado == null) {
@@ -89,6 +111,9 @@ public class HuespedesController {
         }
     }
 
+    /**
+     * Elimina al huésped seleccionado si no posee reservaciones asociadas.
+     */
     @FXML
     private void eliminarHuesped() {
         if (huespedSeleccionado == null) {
@@ -105,6 +130,9 @@ public class HuespedesController {
         }
     }
 
+    /**
+     * Limpia los campos del formulario y deselecciona la tabla.
+     */
     @FXML
     private void limpiarFormulario() {
         huespedSeleccionado = null;

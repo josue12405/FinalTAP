@@ -2,6 +2,13 @@ package com.example.proyectofinaltap.model;
 
 import java.time.LocalDate;
 
+/**
+ * Modelo que representa una reservación de estancia vinculando un huésped,
+ * una habitación y el usuario del sistema que registró la operación.
+ *
+ * @author Josué Abraham Barrera Jiménez
+ * @version 1.0
+ */
 public class Reservacion {
     private int idReservacion;
     private int idHuesped;
@@ -16,9 +23,20 @@ public class Reservacion {
     private String numeroHabitacion;
     private String nombreUsuario;
 
-    public Reservacion() {
-    }
+    /** Constructor vacío por defecto. */
+    public Reservacion() {}
 
+    /**
+     * Constructor utilizado al crear una nueva reservación.
+     *
+     * @param idHuesped    ID del huésped titular.
+     * @param idHabitacion ID de la habitación reservada.
+     * @param idUsuario    ID del empleado que atiende.
+     * @param fechaEntrada Fecha de ingreso (Check-In).
+     * @param fechaSalida  Fecha de salida (Check-Out).
+     * @param estado       Estado inicial (Reservada).
+     * @param total        Importe total calculado por las noches.
+     */
     public Reservacion(int idHuesped, int idHabitacion, int idUsuario, LocalDate fechaEntrada, LocalDate fechaSalida, String estado, double total) {
         this.idHuesped = idHuesped;
         this.idHabitacion = idHabitacion;

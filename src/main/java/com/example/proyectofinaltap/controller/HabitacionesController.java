@@ -2,11 +2,19 @@ package com.example.proyectofinaltap.controller;
 
 import com.example.proyectofinaltap.dao.HabitacionDAO;
 import com.example.proyectofinaltap.model.Habitacion;
+import com.example.proyectofinaltap.model.Usuario;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 
+/**
+ * Controlador encargado de la gestión CRUD de habitaciones y la aplicación
+ * de permisos basados en roles (RBAC) entre Administrador y Recepcionista.
+ *
+ * @author Josué Abraham Barrera Jiménez
+ * @version 1.0
+ */
 public class HabitacionesController {
 
     @FXML private TextField txtNumero;
@@ -21,13 +29,16 @@ public class HabitacionesController {
     @FXML private TableColumn<Habitacion, String> colEstado;
     @FXML private Label lblEstado;
 
+    @FXML private Button btnGuardar;
+    @FXML private Button btnEliminar;
+
     private final HabitacionDAO habitacionDAO = new HabitacionDAO();
     private Habitacion habitacionSeleccionada = null;
-    public void setUsuarioActual(com.example.proyectofinaltap.model.Usuario usuario) {
-        if (usuario != null && "Recepcionista".equalsIgnoreCase(usuario.getRol())) {
-            lblEstado.setText("Modo Recepcionista: consulta y actualización de estado permitida.");
-        }
-    }
+
+    /**
+     * Inicializa los catálogos de tipos y estados, configura las columnas de la tabla
+     * y carga los registros actuales desde la base de datos.
+     */
     @FXML
     public void initialize() {
         cmbTipo.getItems().addAll("Sencilla", "Doble", "Suite");
@@ -55,6 +66,26 @@ public class HabitacionesController {
         cargarTabla();
     }
 
+    /**
+     * Aplica restricciones de interfaz según el rol del usuario autenticado (RBAC).
+     * El Recepcionista solo puede consultar y actualizar el estado de limpieza.
+     *
+     * @param usuario Usuario que inició sesión en el sistema.
+     */
+    public void setUsuarioActual(Usuario usuario) {
+        if (usuario != null && "Recepcionista".equalsIgnoreCase(usuario.getRol())) {
+            if (btnGuardar != null) btnGuardar.setDisable(true);
+            if (btnEliminar != null) btnEliminar.setDisable(true);
+            txtNumero.setDisable(true);
+            cmbTipo.setDisable(true);
+            txtPrecio.setDisable(true);
+            lblEstado.setText("Modo Recepcionista: solo puedes actualizar el estado de las habitaciones.");
+        }
+    }
+
+    /**
+     * Valida los datos del formulario y registra una nueva habitación en MySQL.
+     */
     @FXML
     private void guardarHabitacion() {
         try {
@@ -79,6 +110,9 @@ public class HabitacionesController {
         }
     }
 
+    /**
+     * Actualiza los datos o el estado de la habitación seleccionada en la tabla.
+     */
     @FXML
     private void actualizarHabitacion() {
         if (habitacionSeleccionada == null) {
@@ -103,6 +137,9 @@ public class HabitacionesController {
         }
     }
 
+    /**
+     * Elimina la habitación seleccionada siempre que no tenga reservaciones vinculadas.
+     */
     @FXML
     private void eliminarHabitacion() {
         if (habitacionSeleccionada == null) {
@@ -118,6 +155,9 @@ public class HabitacionesController {
         }
     }
 
+    /**
+     * Restablece los campos del formulario a sus valores por defecto.
+     */
     @FXML
     private void limpiarFormulario() {
         habitacionSeleccionada = null;

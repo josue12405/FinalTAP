@@ -12,6 +12,14 @@ import javafx.stage.Stage;
 
 import java.io.IOException;
 
+/**
+ * Controlador de la pantalla de inicio de sesión.
+ * Valida los campos de entrada, autentica al usuario mediante {@link UsuarioDAO}
+ * con cifrado SHA-256 y transfiere la sesión al {@link DashboardController}.
+ *
+ * @author Josué Abraham Barrera Jiménez
+ * @version 1.0
+ */
 public class LoginController {
 
     @FXML private TextField txtUsuario;
@@ -20,6 +28,15 @@ public class LoginController {
 
     private final UsuarioDAO usuarioDAO = new UsuarioDAO();
 
+    /**
+     * Constructor por defecto del controlador de inicio de sesión.
+     */
+    public LoginController() {
+    }
+
+    /**
+     * Procesa el evento de inicio de sesión verificando credenciales en MySQL.
+     */
     @FXML
     private void iniciarSesion() {
         String usuario = txtUsuario.getText().trim();
@@ -39,6 +56,11 @@ public class LoginController {
         }
     }
 
+    /**
+     * Carga la vista principal del Dashboard y propaga el objeto {@link Usuario} autenticado.
+     *
+     * @param user Usuario que inició sesión correctamente.
+     */
     private void abrirDashboard(Usuario user) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/example/proyectofinaltap/dashboard-view.fxml"));

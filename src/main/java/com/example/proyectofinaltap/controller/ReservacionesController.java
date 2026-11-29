@@ -17,9 +17,18 @@ import javafx.util.StringConverter;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
+/**
+ * Controlador para la gestión del ciclo de vida de reservaciones:
+ * registro con validación de disponibilidad, cálculo de tarifas,
+ * Check-In, Check-Out, cancelación y consulta de ingresos confirmados.
+ *
+ * @author Josué Abraham Barrera Jiménez
+ * @version 1.0
+ */
 public class ReservacionesController {
 
     @FXML private Label lblUsuarioActivo;
+    @FXML private Label lblIngresosTotales;
     @FXML private ComboBox<Huesped> cmbHuesped;
     @FXML private ComboBox<Habitacion> cmbHabitacion;
     @FXML private DatePicker dpFechaEntrada;
@@ -44,6 +53,9 @@ public class ReservacionesController {
     private Usuario usuarioActual;
     private double totalCalculado = 0.0;
 
+    /**
+     * Inicializa los componentes visuales, listeners de fechas y tablas de reservaciones.
+     */
     @FXML
     public void initialize() {
         configurarCombos();
@@ -53,10 +65,14 @@ public class ReservacionesController {
         cargarReservaciones();
     }
 
-    // Método para recibir el usuario logueado desde DashboardController
+    /**
+     * Asigna el usuario en sesión para registrar quién atiende cada operación.
+     *
+     * @param usuario Usuario autenticado en el sistema.
+     */
     public void setUsuarioActual(Usuario usuario) {
         this.usuarioActual = usuario;
-        if (usuario != null) {
+        if (usuario != null && lblUsuarioActivo != null) {
             lblUsuarioActivo.setText("Atiende: " + usuario.getNombreCompleto() + " (" + usuario.getRol() + ")");
         }
     }
@@ -108,6 +124,9 @@ public class ReservacionesController {
         dpFechaSalida.valueProperty().addListener((obs, oldVal, newVal) -> calcularTotal());
     }
 
+    /**
+     * Calcula dinámicamente la cantidad de noches y el importe total de la estancia.
+     */
     private void calcularTotal() {
         Habitacion hab = cmbHabitacion.getValue();
         LocalDate entrada = dpFechaEntrada.getValue();
@@ -136,10 +155,20 @@ public class ReservacionesController {
         cmbHabitacion.setItems(FXCollections.observableArrayList(habitacionDAO.listarTodas()));
     }
 
+    /**
+     * Recarga el listado de reservaciones y actualiza el indicador de ingresos totales.
+     */
     private void cargarReservaciones() {
         listaReservaciones.setAll(reservacionDAO.listar());
+        if (lblIngresosTotales != null) {
+            double ingresos = reservacionDAO.calcularIngresosTotales();
+            lblIngresosTotales.setText("Ingresos confirmados: $" + String.format("%.2f", ingresos));
+        }
     }
 
+    /**
+     * Registra una nueva reservación validando disponibilidad de fechas y estado de habitación.
+     */
     @FXML
     private void registrarReservacion() {
         Huesped huesped = cmbHuesped.getValue();
@@ -188,6 +217,9 @@ public class ReservacionesController {
         }
     }
 
+    /**
+     * Ejecuta el Check-In de una reservación y marca la habitación como Ocupada.
+     */
     @FXML
     private void hacerCheckIn() {
         Reservacion seleccionada = tblReservaciones.getSelectionModel().getSelectedItem();
@@ -207,6 +239,9 @@ public class ReservacionesController {
         }
     }
 
+    /**
+     * Finaliza la estancia mediante Check-Out y marca la habitación como En Limpieza.
+     */
     @FXML
     private void hacerCheckOut() {
         Reservacion seleccionada = tblReservaciones.getSelectionModel().getSelectedItem();
@@ -226,6 +261,9 @@ public class ReservacionesController {
         }
     }
 
+    /**
+     * Cancela una reservación activa y libera la habitación correspondiente.
+     */
     @FXML
     private void cancelarReservacion() {
         Reservacion seleccionada = tblReservaciones.getSelectionModel().getSelectedItem();
