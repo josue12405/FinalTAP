@@ -1,32 +1,36 @@
 package com.example.proyectofinaltap.dao;
 
 import com.example.proyectofinaltap.model.Huesped;
+
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Objeto de Acceso a Datos (DAO) para administrar los registros de la tabla {@code huespedes}.
+ * Objeto de Acceso a Datos (DAO) para la entidad {@link Huesped}.
+ * Implementa el contrato genérico {@link CrudDAO}.
  *
  * @author Josué Abraham Barrera Jiménez
  * @version 1.0
  */
-public class HuespedDAO {
+public class HuespedDAO implements CrudDAO<Huesped> {
 
     /**
-     * Lista todos los huéspedes registrados del más reciente al más antiguo.
-     *
-     * @return Lista de objetos {@link Huesped}.
+     * Constructor por defecto de HuespedDAO.
      */
+    public HuespedDAO() {
+    }
+
+    @Override
     public List<Huesped> listarTodos() {
         List<Huesped> lista = new ArrayList<>();
-        String sql = "SELECT id_huesped, nombre, telefono, correo FROM huespedes ORDER BY id_huesped DESC";
-        Connection con = ConexionMySQL.getInstancia();
+        String sql = "SELECT * FROM huespedes ORDER BY nombre ASC";
+        Connection conn = ConexionMySQL.getInstancia();
+        if (conn == null) return lista;
 
-        if (con == null) return lista;
-
-        try (Statement st = con.createStatement();
+        try (Statement st = conn.createStatement();
              ResultSet rs = st.executeQuery(sql)) {
+
             while (rs.next()) {
                 lista.add(new Huesped(
                         rs.getInt("id_huesped"),
@@ -36,75 +40,62 @@ public class HuespedDAO {
                 ));
             }
         } catch (SQLException e) {
-            System.err.println("Error al listar huéspedes: " + e.getMessage());
+            e.printStackTrace();
         }
         return lista;
     }
 
-    /**
-     * Registra un nuevo huésped en la base de datos.
-     *
-     * @param h Objeto {@link Huesped} a insertar.
-     * @return {@code true} si el registro fue exitoso.
-     */
-    public boolean insertar(Huesped h) {
+    @Override
+    public boolean insertar(Huesped huesped) {
         String sql = "INSERT INTO huespedes (nombre, telefono, correo) VALUES (?, ?, ?)";
-        Connection con = ConexionMySQL.getInstancia();
+        Connection conn = ConexionMySQL.getInstancia();
+        if (conn == null) return false;
 
-        if (con == null) return false;
-
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, h.getNombre());
-            ps.setString(2, h.getTelefono());
-            ps.setString(3, h.getCorreo());
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, huesped.getNombre());
+            ps.setString(2, huesped.getTelefono());
+            ps.setString(3, huesped.getCorreo());
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            System.err.println("Error al insertar huésped: " + e.getMessage());
+            e.printStackTrace();
             return false;
         }
     }
 
     /**
-     * Actualiza los datos de contacto de un huésped existente.
+     * Actualiza los datos de contacto de un huésped registrado.
      *
-     * @param h Objeto {@link Huesped} con la información actualizada.
-     * @return {@code true} si se actualizó correctamente.
+     * @param huesped Huésped con los datos modificados.
+     * @return {@code true} si se actualizó en MySQL.
      */
-    public boolean actualizar(Huesped h) {
+    public boolean actualizar(Huesped huesped) {
         String sql = "UPDATE huespedes SET nombre = ?, telefono = ?, correo = ? WHERE id_huesped = ?";
-        Connection con = ConexionMySQL.getInstancia();
+        Connection conn = ConexionMySQL.getInstancia();
+        if (conn == null) return false;
 
-        if (con == null) return false;
-
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, h.getNombre());
-            ps.setString(2, h.getTelefono());
-            ps.setString(3, h.getCorreo());
-            ps.setInt(4, h.getIdHuesped());
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, huesped.getNombre());
+            ps.setString(2, huesped.getTelefono());
+            ps.setString(3, huesped.getCorreo());
+            ps.setInt(4, huesped.getIdHuesped());
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            System.err.println("Error al actualizar huésped: " + e.getMessage());
+            e.printStackTrace();
             return false;
         }
     }
 
-    /**
-     * Elimina un huésped siempre que no tenga reservaciones asociadas.
-     *
-     * @param idHuesped Identificador único del huésped.
-     * @return {@code true} si fue eliminado.
-     */
+    @Override
     public boolean eliminar(int idHuesped) {
         String sql = "DELETE FROM huespedes WHERE id_huesped = ?";
-        Connection con = ConexionMySQL.getInstancia();
+        Connection conn = ConexionMySQL.getInstancia();
+        if (conn == null) return false;
 
-        if (con == null) return false;
-
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, idHuesped);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            System.err.println("Error al eliminar huésped: " + e.getMessage());
+            e.printStackTrace();
             return false;
         }
     }

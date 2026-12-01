@@ -139,7 +139,6 @@ public class DashboardController {
         long ocupadas = habitaciones.stream().filter(h -> "Ocupada".equalsIgnoreCase(h.getEstado())).count();
         long limpieza = habitaciones.stream().filter(h -> "En Limpieza".equalsIgnoreCase(h.getEstado())).count();
 
-        // 1. Gráfica de Pastel (JavaFX PieChart)
         ObservableList<PieChart.Data> datosPastel = FXCollections.observableArrayList(
                 new PieChart.Data("Disponibles (" + disponibles + ")", disponibles),
                 new PieChart.Data("Ocupadas (" + ocupadas + ")", ocupadas),
@@ -149,7 +148,6 @@ public class DashboardController {
         graficaEstado.setTitle("Estado Actual de Habitaciones");
         graficaEstado.setLegendVisible(true);
 
-        // 2. Gráfica de Barras (JavaFX BarChart) por categoría
         CategoryAxis ejeX = new CategoryAxis();
         ejeX.setLabel("Tipo de Habitación");
         NumberAxis ejeY = new NumberAxis();
@@ -169,7 +167,6 @@ public class DashboardController {
         serie.getData().add(new XYChart.Data<>("Suite", suites));
         graficaTipos.getData().add(serie);
 
-        // Tarjeta superior de ingresos totales
         double ingresosTotales = reservacionDAO.calcularIngresosTotales();
         Label lblResumen = new Label("Ingresos Totales Confirmados (Check-In / Finalizadas): $" + String.format("%.2f", ingresosTotales));
         lblResumen.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #0f766e; -fx-background-color: #ecfdf5; -fx-padding: 12 20 12 20; -fx-background-radius: 8;");
@@ -190,11 +187,12 @@ public class DashboardController {
     @FXML
     private void cerrarSesion() {
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/example/proyectofinaltap/login-view.fxml"));
-            Scene scene = new Scene(loader.load(), 780, 520);
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/example/proyectofinaltap/hello-view.fxml"));
+            Scene scene = new Scene(loader.load());
             Stage stage = (Stage) contenedorCentral.getScene().getWindow();
-            stage.setTitle("Grand Horizon — Iniciar Sesión");
+            stage.setTitle("Gestión Hotelera - Iniciar Sesión");
             stage.setScene(scene);
+            stage.setResizable(false);
             stage.centerOnScreen();
         } catch (IOException e) {
             e.printStackTrace();

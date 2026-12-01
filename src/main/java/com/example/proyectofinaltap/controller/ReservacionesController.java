@@ -3,10 +3,14 @@ package com.example.proyectofinaltap.controller;
 import com.example.proyectofinaltap.dao.HabitacionDAO;
 import com.example.proyectofinaltap.dao.HuespedDAO;
 import com.example.proyectofinaltap.dao.ReservacionDAO;
+import com.example.proyectofinaltap.factory.AlertaFactory;
 import com.example.proyectofinaltap.model.Habitacion;
 import com.example.proyectofinaltap.model.Huesped;
 import com.example.proyectofinaltap.model.Reservacion;
 import com.example.proyectofinaltap.model.Usuario;
+import com.example.proyectofinaltap.strategy.CalculoTarifaStrategy;
+import com.example.proyectofinaltap.strategy.TarifaEstanciaLargaStrategy;
+import com.example.proyectofinaltap.strategy.TarifaNormalStrategy;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
@@ -19,8 +23,8 @@ import java.time.temporal.ChronoUnit;
 
 /**
  * Controlador para la gestión del ciclo de vida de reservaciones:
- * registro con validación de disponibilidad, cálculo de tarifas,
- * Check-In, Check-Out, cancelación y consulta de ingresos confirmados.
+ * registro con validación de disponibilidad, cálculo de tarifas mediante el patrón Strategy,
+ * notificaciones con Factory Method, Check-In, Check-Out y cancelación.
  *
  * @author Josué Abraham Barrera Jiménez
  * @version 1.0
@@ -52,6 +56,12 @@ public class ReservacionesController {
     private final ObservableList<Reservacion> listaReservaciones = FXCollections.observableArrayList();
     private Usuario usuarioActual;
     private double totalCalculado = 0.0;
+
+    /**
+     * Constructor por defecto del controlador de reservaciones.
+     */
+    public ReservacionesController() {
+    }
 
     /**
      * Inicializa los componentes visuales, listeners de fechas y tablas de reservaciones.
@@ -125,7 +135,8 @@ public class ReservacionesController {
     }
 
     /**
-     * Calcula dinámicamente la cantidad de noches y el importe total de la estancia.
+     * Calcula dinámicamente la cantidad de noches y el importe total aplicando
+     * el patrón Strategy (Tarifa Estándar vs. Tarifa Estancia Larga con 15% de descuento).
      */
     private void calcularTotal() {
         Habitacion hab = cmbHabitacion.getValue();
@@ -135,8 +146,14 @@ public class ReservacionesController {
         if (hab != null && entrada != null && salida != null) {
             long noches = ChronoUnit.DAYS.between(entrada, salida);
             if (noches > 0) {
-                totalCalculado = noches * hab.getPrecioNoche();
-                lblTotalEstimado.setText(noches + (noches == 1 ? " noche" : " noches") + " | Total: $" + String.format("%.2f", totalCalculado));
+                CalculoTarifaStrategy estrategia = (noches >= 3)
+                        ? new TarifaEstanciaLargaStrategy()
+                        : new TarifaNormalStrategy();
+
+                totalCalculado = estrategia.calcularTotal(hab.getPrecioNoche(), noches);
+                lblTotalEstimado.setText(noches + (noches == 1 ? " noche" : " noches")
+                        + " (" + estrategia.getDescripcion() + ") | Total: $"
+                        + String.format("%.2f", totalCalculado));
                 lblTotalEstimado.setStyle("-fx-text-fill: #1e8449; -fx-font-weight: bold;");
             } else {
                 totalCalculado = 0.0;
@@ -177,22 +194,22 @@ public class ReservacionesController {
         LocalDate salida = dpFechaSalida.getValue();
 
         if (huesped == null || habitacion == null || entrada == null || salida == null) {
-            mostrarAlerta(Alert.AlertType.WARNING, "Campos incompletos", "Por favor selecciona huésped, habitación y ambas fechas.");
+            AlertaFactory.mostrar(AlertaFactory.Tipo.ADVERTENCIA, "Campos incompletos", "Por favor selecciona huésped, habitación y ambas fechas.");
             return;
         }
 
         if (!salida.isAfter(entrada)) {
-            mostrarAlerta(Alert.AlertType.WARNING, "Fechas inválidas", "La fecha de salida debe ser al menos un día después de la fecha de entrada.");
+            AlertaFactory.mostrar(AlertaFactory.Tipo.ADVERTENCIA, "Fechas inválidas", "La fecha de salida debe ser al menos un día después de la fecha de entrada.");
             return;
         }
 
         if ("En Limpieza".equalsIgnoreCase(habitacion.getEstado()) && entrada.equals(LocalDate.now())) {
-            mostrarAlerta(Alert.AlertType.WARNING, "Habitación en limpieza", "La habitación " + habitacion.getNumero() + " está en limpieza y no puede ocuparse hoy.");
+            AlertaFactory.mostrar(AlertaFactory.Tipo.ADVERTENCIA, "Habitación en limpieza", "La habitación " + habitacion.getNumero() + " está en limpieza y no puede ocuparse hoy.");
             return;
         }
 
         if (!reservacionDAO.estaDisponible(habitacion.getIdHabitacion(), entrada, salida)) {
-            mostrarAlerta(Alert.AlertType.ERROR, "Habitación no disponible", "La habitación " + habitacion.getNumero() + " ya tiene una reservación activa en ese rango de fechas.");
+            AlertaFactory.mostrar(AlertaFactory.Tipo.ERROR, "Habitación no disponible", "La habitación " + habitacion.getNumero() + " ya tiene una reservación activa en ese rango de fechas.");
             return;
         }
 
@@ -209,11 +226,11 @@ public class ReservacionesController {
         );
 
         if (reservacionDAO.registrar(nueva)) {
-            mostrarAlerta(Alert.AlertType.INFORMATION, "Éxito", "Reservación registrada correctamente.");
+            AlertaFactory.mostrar(AlertaFactory.Tipo.INFO, "Éxito", "Reservación registrada correctamente.");
             limpiarFormulario();
             cargarReservaciones();
         } else {
-            mostrarAlerta(Alert.AlertType.ERROR, "Error", "No se pudo guardar la reservación en la base de datos.");
+            AlertaFactory.mostrar(AlertaFactory.Tipo.ERROR, "Error", "No se pudo guardar la reservación en la base de datos.");
         }
     }
 
@@ -224,16 +241,16 @@ public class ReservacionesController {
     private void hacerCheckIn() {
         Reservacion seleccionada = tblReservaciones.getSelectionModel().getSelectedItem();
         if (seleccionada == null) {
-            mostrarAlerta(Alert.AlertType.WARNING, "Selección requerida", "Selecciona una reservación de la tabla.");
+            AlertaFactory.mostrar(AlertaFactory.Tipo.ADVERTENCIA, "Selección requerida", "Selecciona una reservación de la tabla.");
             return;
         }
         if (!"Reservada".equals(seleccionada.getEstado())) {
-            mostrarAlerta(Alert.AlertType.WARNING, "Estado inválido", "Solo se puede hacer Check-In a reservaciones en estado 'Reservada'.");
+            AlertaFactory.mostrar(AlertaFactory.Tipo.ADVERTENCIA, "Estado inválido", "Solo se puede hacer Check-In a reservaciones en estado 'Reservada'.");
             return;
         }
 
         if (reservacionDAO.cambiarEstado(seleccionada.getIdReservacion(), seleccionada.getIdHabitacion(), "Check-In")) {
-            mostrarAlerta(Alert.AlertType.INFORMATION, "Check-In realizado", "La habitación " + seleccionada.getNumeroHabitacion() + " ahora está Ocupada.");
+            AlertaFactory.mostrar(AlertaFactory.Tipo.INFO, "Check-In realizado", "La habitación " + seleccionada.getNumeroHabitacion() + " ahora está Ocupada.");
             cargarReservaciones();
             cargarCatalogos();
         }
@@ -246,16 +263,16 @@ public class ReservacionesController {
     private void hacerCheckOut() {
         Reservacion seleccionada = tblReservaciones.getSelectionModel().getSelectedItem();
         if (seleccionada == null) {
-            mostrarAlerta(Alert.AlertType.WARNING, "Selección requerida", "Selecciona una reservación de la tabla.");
+            AlertaFactory.mostrar(AlertaFactory.Tipo.ADVERTENCIA, "Selección requerida", "Selecciona una reservación de la tabla.");
             return;
         }
         if (!"Check-In".equals(seleccionada.getEstado())) {
-            mostrarAlerta(Alert.AlertType.WARNING, "Estado inválido", "Solo se puede hacer Check-Out a estancias activas en 'Check-In'.");
+            AlertaFactory.mostrar(AlertaFactory.Tipo.ADVERTENCIA, "Estado inválido", "Solo se puede hacer Check-Out a estancias activas en 'Check-In'.");
             return;
         }
 
         if (reservacionDAO.cambiarEstado(seleccionada.getIdReservacion(), seleccionada.getIdHabitacion(), "Finalizada")) {
-            mostrarAlerta(Alert.AlertType.INFORMATION, "Check-Out finalizado", "Estancia cerrada. La habitación " + seleccionada.getNumeroHabitacion() + " pasó a 'En Limpieza'.");
+            AlertaFactory.mostrar(AlertaFactory.Tipo.INFO, "Check-Out finalizado", "Estancia cerrada. La habitación " + seleccionada.getNumeroHabitacion() + " pasó a 'En Limpieza'.");
             cargarReservaciones();
             cargarCatalogos();
         }
@@ -268,16 +285,16 @@ public class ReservacionesController {
     private void cancelarReservacion() {
         Reservacion seleccionada = tblReservaciones.getSelectionModel().getSelectedItem();
         if (seleccionada == null) {
-            mostrarAlerta(Alert.AlertType.WARNING, "Selección requerida", "Selecciona una reservación de la tabla.");
+            AlertaFactory.mostrar(AlertaFactory.Tipo.ADVERTENCIA, "Selección requerida", "Selecciona una reservación de la tabla.");
             return;
         }
         if ("Finalizada".equals(seleccionada.getEstado()) || "Cancelada".equals(seleccionada.getEstado())) {
-            mostrarAlerta(Alert.AlertType.WARNING, "Acción no permitida", "Esta reservación ya está cerrada o cancelada.");
+            AlertaFactory.mostrar(AlertaFactory.Tipo.ADVERTENCIA, "Acción no permitida", "Esta reservación ya está cerrada o cancelada.");
             return;
         }
 
         if (reservacionDAO.cambiarEstado(seleccionada.getIdReservacion(), seleccionada.getIdHabitacion(), "Cancelada")) {
-            mostrarAlerta(Alert.AlertType.INFORMATION, "Reservación cancelada", "La reservación fue cancelada y la habitación liberada.");
+            AlertaFactory.mostrar(AlertaFactory.Tipo.INFO, "Reservación cancelada", "La reservación fue cancelada y la habitación liberada.");
             cargarReservaciones();
             cargarCatalogos();
         }
@@ -291,13 +308,5 @@ public class ReservacionesController {
         dpFechaSalida.setValue(null);
         totalCalculado = 0.0;
         lblTotalEstimado.setText("0 noches | Total: $0.00");
-    }
-
-    private void mostrarAlerta(Alert.AlertType tipo, String titulo, String mensaje) {
-        Alert alert = new Alert(tipo);
-        alert.setTitle(titulo);
-        alert.setHeaderText(null);
-        alert.setContentText(mensaje);
-        alert.showAndWait();
     }
 }

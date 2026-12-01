@@ -17,7 +17,7 @@ import java.util.List;
  * @author Josué Abraham Barrera Jiménez
  * @version 1.0
  */
-public class UsuarioDAO {
+public class UsuarioDAO implements CrudDAO<Usuario> {
 
     /**
      * Valida las credenciales de un usuario comparando el hash SHA-256 de la contraseña.
@@ -53,11 +53,7 @@ public class UsuarioDAO {
         return null;
     }
 
-    /**
-     * Lista todos los usuarios registrados ordenados por identificador.
-     *
-     * @return Lista de {@link Usuario}.
-     */
+    @Override
     public List<Usuario> listarTodos() {
         List<Usuario> lista = new ArrayList<>();
         String sql = "SELECT id_usuario, username, nombre_completo, rol FROM usuarios ORDER BY id_usuario ASC";
@@ -79,6 +75,11 @@ public class UsuarioDAO {
             System.err.println("Error al listar usuarios: " + e.getMessage());
         }
         return lista;
+    }
+
+    @Override
+    public boolean insertar(Usuario u) {
+        return insertar(u, "123456");
     }
 
     /**
@@ -106,12 +107,7 @@ public class UsuarioDAO {
         }
     }
 
-    /**
-     * Elimina una cuenta de usuario por su identificador.
-     *
-     * @param idUsuario ID del usuario a eliminar.
-     * @return {@code true} si fue eliminado.
-     */
+    @Override
     public boolean eliminar(int idUsuario) {
         String sql = "DELETE FROM usuarios WHERE id_usuario = ?";
         Connection con = ConexionMySQL.getInstancia();
