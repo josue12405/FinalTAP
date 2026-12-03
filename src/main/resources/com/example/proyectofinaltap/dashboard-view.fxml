@@ -62,6 +62,11 @@
                     style="-fx-background-color: transparent; -fx-text-fill: #cbd5e1; -fx-font-weight: bold; -fx-background-radius: 8; -fx-cursor: hand; -fx-padding: 0 15 0 15;"
                     text="Gráficas" />
 
+            <Button fx:id="btnUsuarios" alignment="CENTER_LEFT" maxWidth="Infinity"
+                    onAction="#mostrarUsuarios" prefHeight="40.0"
+                    style="-fx-background-color: transparent; -fx-text-fill: #cbd5e1; -fx-font-weight: bold; -fx-background-radius: 8; -fx-cursor: hand; -fx-padding: 0 15 0 15;"
+                    text="Usuarios" />
+
             <Region VBox.vgrow="ALWAYS" />
 
             <Separator opacity="0.2" />

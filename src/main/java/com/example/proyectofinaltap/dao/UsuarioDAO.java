@@ -12,7 +12,7 @@ import java.util.List;
 
 /**
  * Objeto de Acceso a Datos (DAO) encargado de la autenticación segura mediante
- * hashing criptográfico SHA-256 y la gestión de cuentas de usuario.
+ * hashing criptográfico SHA-1 y la gestión de cuentas de usuario.
  *
  * @author Josué Abraham Barrera Jiménez
  * @version 1.0
@@ -20,7 +20,7 @@ import java.util.List;
 public class UsuarioDAO implements CrudDAO<Usuario> {
 
     /**
-     * Valida las credenciales de un usuario comparando el hash SHA-256 de la contraseña.
+     * Valida las credenciales de un usuario comparando el hash SHA-1 de la contraseña.
      *
      * @param username      Nombre de usuario ingresado.
      * @param passwordPlano Contraseña en texto plano ingresada en el formulario.
@@ -28,14 +28,14 @@ public class UsuarioDAO implements CrudDAO<Usuario> {
      */
     public Usuario autenticar(String username, String passwordPlano) {
         String sql = "SELECT id_usuario, username, nombre_completo, rol " +
-                "FROM usuarios WHERE username = ? AND password_sha256 = ?";
+                "FROM usuarios WHERE username = ? AND password_sha1 = ?";
         Connection con = ConexionMySQL.getInstancia();
 
         if (con == null) return null;
 
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, username);
-            ps.setString(2, encriptarSHA256(passwordPlano));
+            ps.setString(2, encriptarSHA1(passwordPlano));
 
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -83,21 +83,21 @@ public class UsuarioDAO implements CrudDAO<Usuario> {
     }
 
     /**
-     * Registra un nuevo usuario almacenando su contraseña en formato SHA-256.
+     * Registra un nuevo usuario almacenando su contraseña en formato SHA-1.
      *
      * @param u             Datos del usuario.
      * @param passwordPlano Contraseña sin encriptar.
      * @return {@code true} si se insertó correctamente.
      */
     public boolean insertar(Usuario u, String passwordPlano) {
-        String sql = "INSERT INTO usuarios (username, password_sha256, nombre_completo, rol) VALUES (?, ?, ?, ?)";
+        String sql = "INSERT INTO usuarios (username, password_sha1, nombre_completo, rol) VALUES (?, ?, ?, ?)";
         Connection con = ConexionMySQL.getInstancia();
 
         if (con == null) return false;
 
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, u.getUsername());
-            ps.setString(2, encriptarSHA256(passwordPlano));
+            ps.setString(2, encriptarSHA1(passwordPlano));
             ps.setString(3, u.getNombreCompleto());
             ps.setString(4, u.getRol());
             return ps.executeUpdate() > 0;
@@ -124,18 +124,18 @@ public class UsuarioDAO implements CrudDAO<Usuario> {
     }
 
     /**
-     * Genera el resumen criptográfico SHA-256 en formato hexadecimal de 64 caracteres.
+     * Genera el resumen criptográfico SHA-1 en formato hexadecimal de 40 caracteres.
      *
      * @param texto Cadena en texto plano a encriptar.
-     * @return Hash SHA-256 en minúsculas.
+     * @return Hash SHA-1 en minúsculas.
      */
-    public String encriptarSHA256(String texto) {
+    public String encriptarSHA1(String texto) {
         try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            MessageDigest md = MessageDigest.getInstance("SHA-1");
             byte[] hash = md.digest(texto.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(hash);
         } catch (NoSuchAlgorithmException e) {
-            throw new RuntimeException("Algoritmo SHA-256 no disponible", e);
+            throw new RuntimeException("Algoritmo SHA-1 no disponible", e);
         }
     }
 }
