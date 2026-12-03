@@ -25,8 +25,8 @@ import java.util.List;
 
 /**
  * Controlador principal del panel de navegación (Dashboard).
- * Gestiona el cambio dinámico de vistas, la propagación del usuario autenticado
- * y la visualización de gráficas estadísticas con JavaFX Charts.
+ * Gestiona el cambio dinámico de vistas, la propagación del usuario autenticado,
+ * el control de acceso por roles (RBAC) y las gráficas estadísticas con JavaFX Charts.
  *
  * @author Josué Abraham Barrera Jiménez
  * @version 1.0
@@ -42,6 +42,7 @@ public class DashboardController {
     @FXML private Button btnHuespedes;
     @FXML private Button btnReservaciones;
     @FXML private Button btnEstadisticas;
+    @FXML private Button btnUsuarios;
 
     private Usuario usuarioActual;
     private final HabitacionDAO habitacionDAO = new HabitacionDAO();
@@ -59,14 +60,19 @@ public class DashboardController {
     }
 
     /**
-     * Establece el usuario autenticado en el encabezado y actualiza los permisos de la vista activa.
+     * Establece el usuario autenticado en el encabezado y aplica visibilidad por rol (RBAC).
      *
-     * @param usuario Objeto Usuario recuperado tras la validación SHA-256.
+     * @param usuario Objeto Usuario recuperado tras la validación SHA-1.
      */
     public void setUsuario(Usuario usuario) {
         this.usuarioActual = usuario;
         if (usuario != null) {
             lblUsuarioActivo.setText(usuario.getNombreCompleto() + " • " + usuario.getRol());
+            boolean esAdmin = "Administrador".equalsIgnoreCase(usuario.getRol());
+            if (btnUsuarios != null) {
+                btnUsuarios.setVisible(esAdmin);
+                btnUsuarios.setManaged(esAdmin);
+            }
             mostrarHabitaciones();
         }
     }
@@ -182,6 +188,26 @@ public class DashboardController {
     }
 
     /**
+     * Carga el módulo de administración de usuarios (solo visible para Administrador).
+     */
+    @FXML
+    private void mostrarUsuarios() {
+        if (btnUsuarios != null) {
+            activarBoton(btnUsuarios);
+        }
+        lblTituloSeccion.setText("Gestión de Usuarios y Roles");
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/example/proyectofinaltap/usuarios-view.fxml"));
+            Node vista = loader.load();
+            UsuariosController ctrl = loader.getController();
+            ctrl.setUsuarioActual(usuarioActual);
+            contenedorCentral.getChildren().setAll(vista);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    /**
      * Cierra la sesión actual y regresa a la pantalla de inicio de sesión.
      */
     @FXML
@@ -205,6 +231,9 @@ public class DashboardController {
         btnReservaciones.setStyle(ESTILO_INACTIVO);
         if (btnEstadisticas != null) {
             btnEstadisticas.setStyle(ESTILO_INACTIVO);
+        }
+        if (btnUsuarios != null) {
+            btnUsuarios.setStyle(ESTILO_INACTIVO);
         }
         activo.setStyle(ESTILO_ACTIVO);
     }
